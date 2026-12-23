@@ -95,6 +95,13 @@ function fitFeedback() {
 function closeHint() { leave(() => { state.feedback = null; render(); document.querySelector('[data-action="hint"]')?.focus(); }); }
 const seenWords = new Set();
 const markWords = title => `<span>${title.replace(new RegExp(`\\b(${Object.keys(words).join('|')})\\b`, 'gi'), match => `<button class="word ${seenWords.has(match.toLowerCase()) ? '' : 'new'}" data-word="${match.toLowerCase()}" aria-label="${match}: tap to see what it means">${match}</button>`)}</span>`;
+// Only one box at a time: close an open hint first, then open the new box.
+// A correct answer stays, because closing it would lose the child's progress.
+function openAlone(button, selector, open) {
+  if (!state.feedback || state.feedback.good) { open(button); return; }
+  leave(() => { state.feedback = null; render(); open(app.querySelector?.(selector) ?? button); });
+}
+function openHelp(button) { focusBeforeHelp = button; help.showModal(); }
 function openWord(word, button) {
   seenWords.add(word); button.classList.remove('new'); focusBeforeHelp = button;
   const { meaning, example, result } = words[word];
@@ -124,12 +131,12 @@ function render() {
 }
 app.addEventListener('click', event => {
   const button = event.target.closest('button'); if (!button || button.disabled || leaving) return;
-  if (button.dataset.word) { playSound('tap'); openWord(button.dataset.word, button); return; }
+  if (button.dataset.word) { playSound('tap'); const { word } = button.dataset; openAlone(button, `[data-word="${word}"]`, target => openWord(word, target)); return; }
   if (button.dataset.choice !== undefined) { const answer = state.order[Number(button.dataset.choice)]; const good = answer === state.question.correct; playSound(good ? 'right' : 'wrong'); state.feedback = { good, text: good ? state.question.success : state.question.hint }; render(); return; }
   if (button.dataset.item) { playSound('tap'); state.selected.has(button.dataset.item) ? state.selected.delete(button.dataset.item) : state.selected.add(button.dataset.item); render(); document.querySelector(`[data-item="${button.dataset.item}"]`)?.focus(); return; }
   if (button.dataset.action !== 'sound' && button.dataset.action !== 'check') playSound('tap');
   switch (button.dataset.action) {
-    case 'help': focusBeforeHelp = button; help.showModal(); break;
+    case 'help': openAlone(button, '[data-action="help"]', openHelp); break;
     case 'sound': muted = !muted; try { localStorage.setItem('g07-muted', String(muted)); } catch { /* optional persistence */ } render(); document.querySelector('[data-action="sound"]')?.focus(); break;
     case 'start': case 'replay': startQuestion(0); break;
     case 'retry': leave(() => { state.feedback = null; render(); }); break;
@@ -144,12 +151,23 @@ app.addEventListener('click', event => {
     }); break;
   }
 });
-function closeBox(box) {
-  if (!box.classList || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) { box.close(); return; }
+function closeBox(box, then = () => {}) {
+  if (!box.classList || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) { box.close(); then(); return; }
   if (box.classList.contains('leave')) return;
   box.classList.add('leave');
-  setTimeout(() => { box.close(); box.classList.remove('leave'); }, 240);
+  setTimeout(() => { box.close(); box.classList.remove('leave'); then(); }, 240);
 }
+// The page behind an open box can't be tapped, so work out which button was meant,
+// close this box, then press that button. Tapping anywhere else outside just closes it.
+function switchBox(box, event) {
+  if (event.target !== box) return;
+  const hit = element => { const r = element.getBoundingClientRect(); return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom; };
+  if (hit(box)) return;
+  const next = [...app.querySelectorAll('[data-action="help"], [data-action="hint"], [data-word]')].find(hit);
+  closeBox(box, () => { if (next && next !== focusBeforeHelp) next.click(); });
+}
+help.addEventListener('click', event => switchBox(help, event));
+wordBox.addEventListener('click', event => switchBox(wordBox, event));
 document.querySelector('#close-help').addEventListener('click', () => closeBox(help));
 document.querySelector('#got-it').addEventListener('click', () => closeBox(help));
 help.addEventListener('cancel', event => { event.preventDefault(); closeBox(help); });
