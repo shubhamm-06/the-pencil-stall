@@ -11,12 +11,11 @@
 <body>
   <main class="frame" id="app" aria-live="polite"></main>
   <dialog id="help" aria-labelledby="help-title">
-    <div class="modal-top"><span class="eyebrow">✦ &nbsp; ZAVI’S WORD HELP</span><button class="close" id="close-help" aria-label="Close word help">×</button></div>
-    <div class="help-icon" aria-hidden="true">✳</div>
-    <h2 id="help-title">Afford</h2>
-    <p>You can afford something if you have enough money to buy it.</p>
-    <div class="example"><span>FOR EXAMPLE</span><p>You have ₹10. An apple costs ₹8.</p><strong>You’d have ₹2 left.</strong></div>
+    <div class="modal-top"><h2 id="help-title">How to play</h2><button class="close" id="close-help" aria-label="Close help">×</button></div>
+    <div class="help-steps"><div><span class="step-icon">1</span><p><b>Look at your wallet</b><br>See how much you have.</p></div><div><span class="step-icon">2</span><p><b>Compare the price</b><br>Is it the same or less?</p></div><div><span class="step-icon">3</span><p><b>Pick your answer</b><br>Choose one or more as asked.</p></div></div>
+    <div class="help-example"><b>What does afford mean?</b><p>Enough money to buy something.</p><div class="comparison"><span>Wallet <strong>₹10</strong></span><span aria-hidden="true">≥</span><span>Price <strong>₹8</strong></span><span class="fits">It fits!</span></div></div>
     <button class="primary" id="got-it">Got it!</button>
   </dialog>
+  <dialog id="word-box" aria-labelledby="word-title"></dialog>
 </body>
 </html>
