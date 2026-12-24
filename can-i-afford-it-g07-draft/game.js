@@ -21,12 +21,52 @@ const words = {
 const app = document.querySelector('#app');
 const wordBox = document.querySelector('#word-box');
 const help = document.querySelector('#help');
-const sounds = { tap: 'assets/sfx-tap.wav', right: 'assets/sfx-word-complete.wav', wrong: 'assets/sfx-wrong-answer.mp3' };
+const sounds = { tap: 'assets/sfx-tap.wav', right: 'assets/sfx-correct.mp3', wrong: 'assets/sfx-wrong-answer.mp3' };
 let muted = false;
 try { muted = localStorage.getItem('g07-muted') === 'true'; } catch { /* sound setting stays in memory */ }
 function playSound(name) {
   if (muted || typeof Audio === 'undefined') return;
-  try { const sound = new Audio(sounds[name]); sound.volume = 0.18; sound.play().catch(() => {}); } catch { /* sound is optional */ }
+  try { const sound = new Audio(sounds[name]); sound.volume = name === 'right' ? 0.08 : 0.18; sound.play().catch(() => {}); } catch { /* sound is optional */ }
+}
+// Zavi's voice: only hints, new words, the wallet and three short reactions are recorded.
+const clips = {
+  praise: 'assets/voice/en-IN/common/common_praise_01.mp3',
+  help: 'assets/voice/en-IN/common/common_help_01.mp3',
+  finish: 'assets/voice/en-IN/common/common_finish_01.mp3',
+  wallet: 'assets/voice/en-IN/common/common_wallet_01.mp3',
+  words: { afford: 'assets/voice/en-IN/common/common_word_afford.mp3', separately: 'assets/voice/en-IN/common/common_word_separately.mp3' },
+};
+// Hints are matched to the words on screen, so an edited line stays silent until it is re-recorded.
+const spoken = {
+  'Compare ₹15 with the ₹20 in your wallet.': 'assets/voice/en-IN/g07/g07_q1_hint_01.mp3',
+  'The price and your wallet both show ₹20. Is that enough?': 'assets/voice/en-IN/g07/g07_q2_hint_01.mp3',
+  'Count up from ₹20 to ₹25. How many steps did you take?': 'assets/voice/en-IN/g07/g07_q3_hint_01.mp3',
+  'The kite costs ₹25. Is that more than the ₹20 in your wallet?': 'assets/voice/en-IN/g07/g07_q4_wrong_kite_01.mp3',
+  'Check the other prices too. A price equal to ₹20 counts.': 'assets/voice/en-IN/g07/g07_q4_wrong_other_01.mp3',
+  'Check one price at a time. Is it ₹20 or less?': 'assets/voice/en-IN/g07/g07_q4_hint_01.mp3',
+  'Compare the ₹25 price with the ₹25 in your wallet.': 'assets/voice/en-IN/g07/g07_p1_hint_01.mp3',
+  'Juice costs ₹5 more than you have. Is the apple under ₹15?': 'assets/voice/en-IN/g07/g07_p2_hint_01.mp3',
+  'Add the two ₹10 prices, then compare the total with ₹20.': 'assets/voice/en-IN/g07/g07_p3_hint_01.mp3',
+};
+let speaker = null, speakTimer = null;
+function stopVoice() {
+  if (typeof clearTimeout === 'function') clearTimeout(speakTimer);
+  if (speaker) { speaker.onended = speaker.onerror = null; speaker.pause(); }
+}
+// One voice at a time. A list of clips plays one after another, after any sound effect.
+function say(list, delay = 0) {
+  stopVoice();
+  if (muted || typeof Audio === 'undefined') return;
+  const queue = list.filter(Boolean);
+  const next = () => {
+    const src = queue.shift();
+    if (!src) return;
+    speaker ??= new Audio();
+    speaker.onended = speaker.onerror = next;
+    speaker.src = src; speaker.volume = 0.8;
+    speaker.play()?.catch(() => {});
+  };
+  speakTimer = setTimeout(next, delay);
 }
 let focusBeforeHelp = null;
 const state = { screen: 'opening', index: 0, question: null, order: [], selected: new Set(), feedback: null, practiceIndex: null };
@@ -35,12 +75,16 @@ const faces = { happy: { eyes: 'variant26', brows: 'variant10', mouth: 'variant2
 const avatar = mood => { const { eyes, brows, mouth, fallback } = faces[mood]; return `<span class="guide-avatar" data-mood="${mood}" aria-label="Zavi ${mood}"><img src="https://api.dicebear.com/9.x/adventurer/svg?seed=Zavi&amp;skinColor=f2d3b1&amp;hairColor=3e2b26&amp;eyes=${eyes}&amp;eyebrows=${brows}&amp;mouth=${mouth}" data-fallback="assets/guide-${fallback}.svg" onerror="this.onerror=null;this.src=this.dataset.fallback" alt=""></span>`; };
 const bulbIcon = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z" fill="#ffd84d" stroke="#0b2d4f" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.8 19h4.4M10.8 21.5h2.4" stroke="#0b2d4f" stroke-width="1.7" stroke-linecap="round"/></svg>`;
 const inPlay = () => ['question', 'multi', 'practice'].includes(state.screen);
-const hintButton = () => { if (!inPlay()) return ''; const open = Boolean(state.feedback?.hint); return `<button class="hint-button" data-action="hint" aria-label="${open ? 'Close hint' : 'Show hint'}" aria-pressed="${open}" ${state.feedback && !open ? 'disabled' : ''}>${bulbIcon}</button>`; };
+const hintButton = () => { if (!inPlay()) return ''; const open = Boolean(state.feedback?.hint); return `<button class="hint-button" data-action="hint" aria-label="${open ? 'Close hint' : 'Show hint'}" data-tip="${open ? 'Close hint' : 'Get a hint'}" aria-pressed="${open}" ${state.feedback && !open ? 'disabled' : ''}>${bulbIcon}</button>`; };
 const soundIcon = () => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="${muted ? 'M16 9l5 6m0-6-5 6' : 'M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12'}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
-const header = () => `<div class="topline"><div class="bar-start"></div>${inPlay() ? progress((state.screen === 'practice' ? 4 + state.practiceIndex : state.index) + (state.feedback?.good ? 1 : 0)) : '<div class="bar-spacer"></div>'}<div class="top-actions"><button class="sound-setting" data-action="sound" aria-label="${muted ? 'Unmute sound' : 'Mute sound'}" aria-pressed="${muted}">${soundIcon()}</button><button class="help-icon-button" data-action="help" aria-label="How to play and word help" title="How to play and word help">?</button>${hintButton()}</div></div>`;
+const header = () => `<div class="topline"><div class="bar-start"></div>${inPlay() ? progress((state.screen === 'practice' ? 4 + state.practiceIndex : state.index) + (state.feedback?.good ? 1 : 0)) : '<div class="bar-spacer"></div>'}<div class="top-actions"><button class="sound-setting" data-action="sound" aria-label="${muted ? 'Unmute sound' : 'Mute sound'}" data-tip="${muted ? 'Turn sound on' : 'Turn sound off'}" aria-pressed="${muted}">${soundIcon()}</button><button class="help-icon-button" data-action="help" aria-label="Show me how to play" data-tip="How to play">?</button>${hintButton()}</div></div>`;
 let shownWallet = null, walletTimer = null;
 const wallet = amount => { const from = shownWallet ?? amount; shownWallet = amount; return `<button type="button" class="wallet" data-action="wallet" aria-label="My wallet: ₹${amount}. What is a wallet?" aria-expanded="false" aria-describedby="wallet-tip"><svg class="wallet-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 7V5.5A2.5 2.5 0 0 1 6.5 3H18v4M4 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Zm17 4h-5a2 2 0 1 0 0 4h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.5" cy="13" r=".9" fill="currentColor"/></svg><span class="wallet-label">My wallet</span><strong data-from="${from}" data-to="${amount}">₹${from}</strong><span class="wallet-tip" id="wallet-tip" role="tooltip">A wallet is where you keep your money. You have <b>₹${amount}</b> to spend.</span></button>`; };
-function toggleWallet(button) { button.setAttribute('aria-expanded', String(button.classList.toggle('open'))); }
+function toggleWallet(button) {
+  const open = button.classList.toggle('open');
+  button.setAttribute('aria-expanded', String(open));
+  if (open) say([clips.wallet]); else stopVoice();
+}
 function closeWallet() { const open = app.querySelector?.('.wallet.open'); if (open) toggleWallet(open); }
 // Count one rupee at a time, up or down, from the last balance shown.
 function countWallet() {
@@ -78,7 +122,7 @@ function feedbackMarkup() {
   const label = hint ? 'Got it' : good ? (state.screen === 'practice' && state.practiceIndex === practice.length - 1 ? 'Finish' : 'Next question') : 'Try again';
   const action = hint ? 'close-hint' : good ? 'continue' : 'retry';
   const words = good ? text : text.split(' ').map((word, i) => `<span style="--i:${i}">${word}</span>`).join(' ');
-  return `<section class="feedback ${good ? 'success' : 'helping'} ${fresh ? 'enter' : ''}" role="status"><div class="feedback-title"><div class="helper">${avatar(good ? 'happy' : 'helping')}${good ? '' : `<span class="helper-bulb">${bulbIcon}</span>`}</div><strong>${good ? 'Nice work!' : 'Let me help!'}</strong></div><p>${words}</p><button class="primary" data-action="${action}">${label} <span aria-hidden="true">→</span></button></section>`;
+  return `<section class="feedback ${good ? 'success' : state.feedback.hint ? 'helping' : 'helping wrong'} ${fresh ? 'enter' : ''}" role="status"><div class="feedback-title"><div class="helper">${avatar(good ? 'happy' : 'helping')}${good ? '' : `<span class="helper-bulb">${bulbIcon}</span>`}</div><strong>${good ? 'Nice work!' : 'Let me help!'}</strong></div><p>${words}</p><button class="primary" data-action="${action}">${label} <span aria-hidden="true">→</span></button></section>`;
 }
 let shownFeedback = null, fresh = false, leaving = false;
 // Play the exit animation, then move on. Skips straight ahead when there is nothing to animate.
@@ -103,12 +147,78 @@ function openAlone(button, selector, open) {
   if (!state.feedback || state.feedback.good) { open(button); return; }
   leave(() => { state.feedback = null; render(); open(app.querySelector?.(selector) ?? button); });
 }
-function openHelp(button) { focusBeforeHelp = button; help.showModal(); }
+// The "?" tour: light up one part of the screen at a time and point at it.
+const tourSteps = [
+  ['.wallet', 'This is your money. Check how much you have.'],
+  ['.product', 'This is what you want to buy. Look at its price.'],
+  ['.items', 'Each item has its own price.'],
+  ['.word', 'Tap a yellow word to see what it means.'],
+  ['.choices', 'Can you buy it? Tap your answer here.'],
+  ['[data-action="check"]', 'Pick the items, then check your choices here.'],
+  ['.feedback .primary', 'Tap here to go on.'],
+  ['.hint-button', 'Stuck? Tap the bulb and I will help.'],
+  ['.start', 'Tap here to visit the stalls.'],
+  ['[data-action="replay"]', 'Tap here to play again.'],
+  ['.sound-setting', 'Turn the sounds on or off here.'],
+];
+let tour = null;
+function startTour(button) {
+  focusBeforeHelp = button; closeWallet();
+  const inGame = Boolean(app.querySelector?.('.wallet'));
+  const steps = tourSteps.filter(([selector]) => !(inGame && selector === '.sound-setting'))
+    .map(([selector, text]) => ({ element: app.querySelector?.(selector), text }))
+    .filter(({ element }) => element && getComputedStyle(element).visibility !== 'hidden');
+  if (!steps.length) return;
+  tour = { steps, index: 0 };
+  help.innerHTML = `<div class="tour-spot"></div><div class="tour-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2 3 12h5v10h8V12h5Z"/></svg></div><div class="tour-card">${avatar('helping')}<p class="tour-text" aria-live="polite"></p><div class="tour-row"><span class="tour-count"></span><button class="tour-skip" data-tour="skip">Skip</button><button class="primary" data-tour="next">Next</button></div></div>`;
+  help.classList.remove('moving');
+  help.showModal();
+  showStep();
+}
+function showStep() {
+  const { steps, index } = tour;
+  help.querySelector('.tour-text').textContent = steps[index].text;
+  help.querySelector('.tour-count').textContent = `${index + 1} of ${steps.length}`;
+  const next = help.querySelector('[data-tour="next"]');
+  next.textContent = index === steps.length - 1 ? 'Got it!' : 'Next';
+  help.querySelector('.tour-skip').hidden = index === steps.length - 1;
+  placeTour();
+  next.focus({ preventScroll: true });
+}
+// Put the light on the target, the card where there is room, and the arrow between them.
+function placeTour() {
+  if (!tour) return;
+  const { element } = tour.steps[tour.index];
+  const parts = element.matches('.product') ? [...element.querySelectorAll('.product-illustration, .product-name, .price')] : [element];
+  const boxes = parts.map(part => part.getBoundingClientRect());
+  const pad = 7, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  const left = Math.max(3, Math.min(...boxes.map(b => b.left)) - pad), top = Math.max(3, Math.min(...boxes.map(b => b.top)) - pad);
+  const right = Math.min(vw - 3, Math.max(...boxes.map(b => b.right)) + pad), bottom = Math.min(vh - 3, Math.max(...boxes.map(b => b.bottom)) + pad);
+  const spot = help.querySelector('.tour-spot'), card = help.querySelector('.tour-card'), arrow = help.querySelector('.tour-arrow');
+  Object.assign(spot.style, { left: left + 'px', top: top + 'px', width: right - left + 'px', height: bottom - top + 'px' });
+  const w = card.offsetWidth, h = card.offsetHeight, gap = 42, edge = 10;
+  const clamp = (value, max) => Math.max(edge, Math.min(value, max - edge));
+  const midX = (left + right) / 2, midY = (top + bottom) / 2;
+  let side = 'over', x = (vw - w) / 2, y = vh - h - edge;
+  if (bottom + gap + h <= vh - edge) { side = 'below'; x = clamp(midX - w / 2, vw - w); y = bottom + gap; }
+  else if (top - gap - h >= edge) { side = 'above'; x = clamp(midX - w / 2, vw - w); y = top - gap - h; }
+  else if (right + gap + w <= vw - edge) { side = 'right'; x = right + gap; y = clamp(midY - h / 2, vh - h); }
+  else if (left - gap - w >= edge) { side = 'left'; x = left - gap - w; y = clamp(midY - h / 2, vh - h); }
+  else if (midY > vh / 2) y = edge;
+  Object.assign(card.style, { left: x + 'px', top: y + 'px' });
+  const points = { below: [midX, bottom + gap / 2], above: [midX, top - gap / 2], right: [right + gap / 2, midY], left: [left - gap / 2, midY] }[side];
+  arrow.dataset.side = side;
+  if (points) Object.assign(arrow.style, { left: points[0] + 'px', top: points[1] + 'px' });
+  // Glide between steps, but not on the first one.
+  requestAnimationFrame(() => help.classList.add('moving'));
+}
+function endTour() { tour = null; help.close(); }
 function openWord(word, button) {
   seenWords.add(word); button.classList.remove('new'); focusBeforeHelp = button;
   const { meaning, example, result } = words[word];
   wordBox.innerHTML = `${avatar('helping')}<h2 id="word-title">${word}</h2><p class="meaning">${meaning}</p><div class="word-example">${example.map(([label, value]) => `<span>${label}<b>${value}</b></span>`).join('')}</div><p class="word-result">${result}</p><button class="primary" data-close>Got it!</button>`;
   wordBox.showModal();
+  say([clips.words[word]]);
 }
 function renderQuestion() {
   const q = state.question, amount = state.screen === 'practice' ? q.wallet : 20;
@@ -133,28 +243,30 @@ function render() {
 }
 app.addEventListener('click', event => {
   const button = event.target.closest('button'); if (!button || button.disabled || leaving) return;
+  if (button.dataset.action !== 'sound') stopVoice();
   if (button.dataset.word) { playSound('tap'); const { word } = button.dataset; openAlone(button, `[data-word="${word}"]`, target => openWord(word, target)); return; }
-  if (button.dataset.choice !== undefined) { const answer = state.order[Number(button.dataset.choice)]; const good = answer === state.question.correct; playSound(good ? 'right' : 'wrong'); state.feedback = { good, text: good ? state.question.success : state.question.hint }; render(); return; }
+  if (button.dataset.choice !== undefined) { const answer = state.order[Number(button.dataset.choice)]; const good = answer === state.question.correct; playSound(good ? 'right' : 'wrong'); state.feedback = { good, text: good ? state.question.success : state.question.hint }; render(); say(good ? [clips.praise] : [clips.help, spoken[state.feedback.text]], good ? 950 : 450); return; }
   if (button.dataset.item) { playSound('tap'); state.selected.has(button.dataset.item) ? state.selected.delete(button.dataset.item) : state.selected.add(button.dataset.item); render(); document.querySelector(`[data-item="${button.dataset.item}"]`)?.focus(); return; }
   if (button.dataset.action !== 'sound' && button.dataset.action !== 'check') playSound('tap');
   switch (button.dataset.action) {
     case 'wallet': openAlone(button, '.wallet', toggleWallet); break;
-    case 'help': openAlone(button, '[data-action="help"]', openHelp); break;
-    case 'sound': muted = !muted; try { localStorage.setItem('g07-muted', String(muted)); } catch { /* optional persistence */ } render(); document.querySelector('[data-action="sound"]')?.focus(); break;
+    case 'help': openAlone(button, '[data-action="help"]', startTour); break;
+    case 'sound': muted = !muted; if (muted) stopVoice(); try { localStorage.setItem('g07-muted', String(muted)); } catch { /* optional persistence */ } render(); document.querySelector('[data-action="sound"]')?.focus(); break;
     case 'start': case 'replay': startQuestion(0); break;
     case 'retry': leave(() => { state.feedback = null; render(); }); break;
-    case 'hint': if (state.feedback?.hint) closeHint(); else { state.feedback = { good: false, hint: true, text: state.question?.hint ?? 'Check one price at a time. Is it ₹20 or less?' }; render(); } break;
+    case 'hint': if (state.feedback?.hint) closeHint(); else { state.feedback = { good: false, hint: true, text: state.question?.hint ?? 'Check one price at a time. Is it ₹20 or less?' }; render(); say([clips.help, spoken[state.feedback.text]], 150); } break;
     case 'close-hint': closeHint(); break;
-    case 'check': { const good = state.selected.size === 2 && state.selected.has('Comic') && state.selected.has('Ball'); playSound(good ? 'right' : 'wrong'); state.feedback = { good, text: good ? 'The comic and the ball each cost ₹20 or less. Your wallet still has ₹20.' : state.selected.has('Kite') ? 'The kite costs ₹25. Is that more than the ₹20 in your wallet?' : 'Check the other prices too. A price equal to ₹20 counts.' }; render(); break; }
+    case 'check': { const good = state.selected.size === 2 && state.selected.has('Comic') && state.selected.has('Ball'); playSound(good ? 'right' : 'wrong'); state.feedback = { good, text: good ? 'The comic and the ball each cost ₹20 or less. Your wallet still has ₹20.' : state.selected.has('Kite') ? 'The kite costs ₹25. Is that more than the ₹20 in your wallet?' : 'Check the other prices too. A price equal to ₹20 counts.' }; render(); say(good ? [clips.praise] : [clips.help, spoken[state.feedback.text]], good ? 950 : 450); break; }
     case 'continue': leave(() => {
       if (state.screen === 'question') startQuestion(state.index + 1);
       else if (state.screen === 'multi') startPractice(0);
       else if (state.practiceIndex < practice.length - 1) startPractice(state.practiceIndex + 1);
-      else { state.screen = 'finish'; state.feedback = null; render(); }
+      else { state.screen = 'finish'; state.feedback = null; render(); say([clips.finish], 300); }
     }); break;
   }
 });
 function closeBox(box, then = () => {}) {
+  stopVoice();
   if (!box.classList || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) { box.close(); then(); return; }
   if (box.classList.contains('leave')) return;
   box.classList.add('leave');
@@ -169,11 +281,14 @@ function switchBox(box, event) {
   const next = [...app.querySelectorAll('[data-action="help"], [data-action="hint"], [data-word], .wallet')].find(hit);
   closeBox(box, () => { if (next && next !== focusBeforeHelp) next.click(); });
 }
-help.addEventListener('click', event => switchBox(help, event));
+help.addEventListener('click', event => {
+  if (!tour) return;
+  playSound('tap');
+  if (event.target.closest?.('[data-tour="skip"]') || tour.index === tour.steps.length - 1) return endTour();
+  tour.index++; showStep();
+});
 wordBox.addEventListener('click', event => switchBox(wordBox, event));
-document.querySelector('#close-help').addEventListener('click', () => closeBox(help));
-document.querySelector('#got-it').addEventListener('click', () => closeBox(help));
-help.addEventListener('cancel', event => { event.preventDefault(); closeBox(help); });
+help.addEventListener('cancel', event => { event.preventDefault(); endTour(); });
 wordBox.addEventListener('cancel', event => { event.preventDefault(); closeBox(wordBox); });
 wordBox.addEventListener('close', () => focusBeforeHelp?.focus());
 wordBox.addEventListener('click', event => {
@@ -182,8 +297,14 @@ wordBox.addEventListener('click', event => {
   closeBox(wordBox);
 });
 help.addEventListener('close', () => focusBeforeHelp?.focus());
+// Phones only let sound start from a tap, so wake the voice on the first one.
+document.addEventListener?.('click', () => {
+  if (speaker || typeof Audio === 'undefined') return;
+  speaker = new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');
+  speaker.play()?.catch(() => {});
+}, { once: true, capture: true });
 // A tap anywhere else, or Escape, puts the wallet note away.
 document.addEventListener?.('pointerdown', event => { if (!event.target.closest?.('.wallet')) closeWallet(); });
 document.addEventListener?.('keydown', event => { if (event.key === 'Escape') closeWallet(); });
 render();
-if (typeof window !== 'undefined') window.addEventListener('resize', fitFeedback);
+if (typeof window !== 'undefined') window.addEventListener('resize', () => { fitFeedback(); placeTour(); });
