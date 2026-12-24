@@ -220,3 +220,15 @@ dialog.leave[open]::backdrop{animation:fade-out .24s ease-in forwards}
   #word-box .word-result{grid-column:2;grid-row:3;margin:0}
   #word-box .primary{grid-column:1 / -1;margin-top:12px}
 }
+
+/* Wallet note: a small bubble on tap, or on hover with a mouse */
+.wallet{cursor:help}
+.wallet .wallet-label{text-decoration:underline dotted 2px;text-underline-offset:4px;text-decoration-color:#62459299}
+.wallet-tip{position:absolute;top:calc(100% + 13px);left:50%;width:220px;padding:9px 12px;border:1.5px solid #30234c;border-radius:12px;background:#fff;box-shadow:0 3px #30234c33;font-size:14px;font-weight:700;line-height:1.35;text-align:center;white-space:normal;visibility:hidden;opacity:0;transform:translate(-50%,-4px);transition:opacity .18s ease,transform .18s ease,visibility 0s .18s;pointer-events:none}
+.wallet-tip::before{content:'';position:absolute;top:-6px;left:calc(50% - 5px);width:10px;height:10px;background:inherit;border:solid #30234c;border-width:1.5px 0 0 1.5px;transform:rotate(45deg)}
+.wallet-tip b{color:#7046ae}
+.wallet.open{z-index:3}
+.wallet.open .wallet-tip{visibility:visible;opacity:1;transform:translate(-50%,0);transition-delay:0s}
+@media(hover:hover) and (pointer:fine){.frame:not(:has(.feedback.helping)) .wallet:hover{z-index:3}.frame:not(:has(.feedback.helping)) .wallet:hover .wallet-tip{visibility:visible;opacity:1;transform:translate(-50%,0);transition-delay:.12s}}
+@media(max-width:600px) and (min-height:551px){.wallet-tip{left:0;text-align:left;transform:translate(0,-4px)}.wallet-tip::before{left:22px}.wallet.open .wallet-tip{transform:none}.frame:not(:has(.feedback.helping)) .wallet:hover .wallet-tip{transform:none}}
+@media(prefers-reduced-motion:reduce){.wallet-tip{transition:none}}

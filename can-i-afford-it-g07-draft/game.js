@@ -39,7 +39,9 @@ const hintButton = () => { if (!inPlay()) return ''; const open = Boolean(state.
 const soundIcon = () => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="${muted ? 'M16 9l5 6m0-6-5 6' : 'M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12'}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const header = () => `<div class="topline"><div class="bar-start"></div>${inPlay() ? progress((state.screen === 'practice' ? 4 + state.practiceIndex : state.index) + (state.feedback?.good ? 1 : 0)) : '<div class="bar-spacer"></div>'}<div class="top-actions"><button class="sound-setting" data-action="sound" aria-label="${muted ? 'Unmute sound' : 'Mute sound'}" aria-pressed="${muted}">${soundIcon()}</button><button class="help-icon-button" data-action="help" aria-label="How to play and word help" title="How to play and word help">?</button>${hintButton()}</div></div>`;
 let shownWallet = null, walletTimer = null;
-const wallet = amount => { const from = shownWallet ?? amount; shownWallet = amount; return `<div class="wallet" role="img" aria-label="My wallet: ₹${amount}"><svg class="wallet-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 7V5.5A2.5 2.5 0 0 1 6.5 3H18v4M4 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Zm17 4h-5a2 2 0 1 0 0 4h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.5" cy="13" r=".9" fill="currentColor"/></svg><span class="wallet-label">My wallet</span><strong data-from="${from}" data-to="${amount}">₹${from}</strong></div>`; };
+const wallet = amount => { const from = shownWallet ?? amount; shownWallet = amount; return `<button type="button" class="wallet" data-action="wallet" aria-label="My wallet: ₹${amount}. What is a wallet?" aria-expanded="false" aria-describedby="wallet-tip"><svg class="wallet-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 7V5.5A2.5 2.5 0 0 1 6.5 3H18v4M4 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Zm17 4h-5a2 2 0 1 0 0 4h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.5" cy="13" r=".9" fill="currentColor"/></svg><span class="wallet-label">My wallet</span><strong data-from="${from}" data-to="${amount}">₹${from}</strong><span class="wallet-tip" id="wallet-tip" role="tooltip">A wallet is where you keep your money. You have <b>₹${amount}</b> to spend.</span></button>`; };
+function toggleWallet(button) { button.setAttribute('aria-expanded', String(button.classList.toggle('open'))); }
+function closeWallet() { const open = app.querySelector?.('.wallet.open'); if (open) toggleWallet(open); }
 // Count one rupee at a time, up or down, from the last balance shown.
 function countWallet() {
   if (typeof clearTimeout === 'function') clearTimeout(walletTimer);
@@ -136,6 +138,7 @@ app.addEventListener('click', event => {
   if (button.dataset.item) { playSound('tap'); state.selected.has(button.dataset.item) ? state.selected.delete(button.dataset.item) : state.selected.add(button.dataset.item); render(); document.querySelector(`[data-item="${button.dataset.item}"]`)?.focus(); return; }
   if (button.dataset.action !== 'sound' && button.dataset.action !== 'check') playSound('tap');
   switch (button.dataset.action) {
+    case 'wallet': openAlone(button, '.wallet', toggleWallet); break;
     case 'help': openAlone(button, '[data-action="help"]', openHelp); break;
     case 'sound': muted = !muted; try { localStorage.setItem('g07-muted', String(muted)); } catch { /* optional persistence */ } render(); document.querySelector('[data-action="sound"]')?.focus(); break;
     case 'start': case 'replay': startQuestion(0); break;
@@ -163,7 +166,7 @@ function switchBox(box, event) {
   if (event.target !== box) return;
   const hit = element => { const r = element.getBoundingClientRect(); return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom; };
   if (hit(box)) return;
-  const next = [...app.querySelectorAll('[data-action="help"], [data-action="hint"], [data-word]')].find(hit);
+  const next = [...app.querySelectorAll('[data-action="help"], [data-action="hint"], [data-word], .wallet')].find(hit);
   closeBox(box, () => { if (next && next !== focusBeforeHelp) next.click(); });
 }
 help.addEventListener('click', event => switchBox(help, event));
@@ -179,5 +182,8 @@ wordBox.addEventListener('click', event => {
   closeBox(wordBox);
 });
 help.addEventListener('close', () => focusBeforeHelp?.focus());
+// A tap anywhere else, or Escape, puts the wallet note away.
+document.addEventListener?.('pointerdown', event => { if (!event.target.closest?.('.wallet')) closeWallet(); });
+document.addEventListener?.('keydown', event => { if (event.key === 'Escape') closeWallet(); });
 render();
 if (typeof window !== 'undefined') window.addEventListener('resize', fitFeedback);
