@@ -1,0 +1,4 @@
+wallet.svg, coin5.svg: drawn for this game.
+All other pictures (.svg) in this folder: Google Noto Emoji, Apache License 2.0. https://github.com/googlefonts/noto-emoji
+Sound and help icons (inline in game.js): Phosphor Icons, MIT License, Copyright (c) 2023 Phosphor Icons. https://phosphoricons.com
+../zavi-happy.svg, ../zavi-helping.svg: made with DiceBear "Adventurer" by Lisa Wischofsky, CC BY 4.0. https://www.dicebear.com/styles/adventurer
