@@ -22,17 +22,18 @@ const words = {
 //   was      how the second stall could be paid before its sign changed
 //   why      one more question at the end. It gets the way the child paid at the first stall.
 const cases = [
-  { id: 'A', start: [40, 40], first: ['snack', 30], second: ['game', 25, 'cash'], scene: 'You want a snack and a game.',
+  // day      the words on the "new day" screen
+  { id: 'A', day: 'A snack and a game', start: [40, 40], first: ['snack', 30], second: ['game', 25, 'cash'], scene: 'You want a snack and a game.',
     right: ['Great planning!', 'You used your card first, so you had cash for the game.'] },
-  { id: 'B', start: [40, 40], first: ['snack', 30], second: ['game', 25, 'card'], was: 'cash', scene: 'New day, same stalls, new sign!',
+  { id: 'B', day: 'Same stalls, new sign!', start: [40, 40], first: ['snack', 30], second: ['game', 25, 'card'], was: 'cash', scene: 'New day, same stalls, new sign!',
     right: ['Smart move!', 'You used cash first, so you had bank money for the game.'],
     why: () => ({ scene: 'This time you used cash first.', ask: 'What changed?', options: ['The game takes only cards', 'The snack costs less'], rows: true,
       hint: { text: 'Look at the game. What is new?', marks: ['pay-1'] },
       right: ['Exactly!', 'One sign changed, so your plan changed too.'],
       wrong: ['The snack still costs ₹30. Look at the game.', { marks: ['price-0'] }] }) },
-  { id: 'C', start: [60, 35], first: ['juice', 20], second: ['ride', 50, 'cash'], scene: 'Today you want juice and a ride.',
+  { id: 'C', day: 'Juice and a ride', start: [60, 35], first: ['juice', 20], second: ['ride', 50, 'cash'], scene: 'Today you want juice and a ride.',
     right: ['Well planned!', 'You used your card first, so you had cash for the ride.'] },
-  { id: 'D', start: [50, 40], first: ['comic', 30], second: ['show', 20, 'cash'], scene: 'Last day! A comic and a show.',
+  { id: 'D', day: 'Last day! A comic and a show', start: [50, 40], first: ['comic', 30], second: ['show', 20, 'cash'], scene: 'Last day! A comic and a show.',
     right: ['Nice work!', 'You paid for both the comic and the show.'],
     why: paid => ({ scene: `You paid for the comic ${paid === 'cash' ? 'in cash' : 'by card'}.`, ask: `Would ${paid === 'cash' ? 'your card' : 'cash'} work too?`, options: ['Yes', 'No'],
       hint: { text: 'You started with ₹50 cash and ₹40 in the bank.' },
@@ -65,6 +66,11 @@ function goTo(next) {
   render();
 }
 function openCase(number) { index = number; way = null; shownMoney = null; store.set('g21-case', String(number)); goTo(0); }
+// Every round is a new day at the fair, so it starts with its own screen.
+function newDay(number) {
+  const { day, first, second } = cases[number];
+  chapter({ part: number + 1, parts: cases.length, title: `Day ${number + 1}`, text: day, pictures: [first[0], second[0]], look: number % 4 }, () => openCase(number));
+}
 const savedCase = () => { const number = Number(store.get('g21-case')); return cases[number] ? number : 0; };
 
 const game = {
@@ -79,7 +85,7 @@ const game = {
     '.card': 'This is what you are paying for.',
     '.bill:not(.pick)': 'This is what you want to buy, and how you can pay for it.',
   },
-  start: again => openCase(again ? 0 : savedCase()),
+  start: again => newDay(again ? 0 : savedCase()),
   view() {
     const c = now(), [first, price1] = c.first, [second, price2, rule] = c.second, place = places[side(rule)], paid = step === 2 && state.message?.kind === 'right';
     const base = { key: `${index}.${step}`, money: step === 3 || paid ? afterBoth() : afterFirst() };
@@ -125,8 +131,8 @@ const game = {
     if (value === options[0]) tell('right', ...right); else tell('wrong', 'Not quite', ...wrong);
   },
   next() {
-    if (step === 2 && now().why) goTo(3);
-    else if (index < cases.length - 1) openCase(index + 1);
+    if (step === 2 && now().why) chapter({ title: 'One more question!' }, () => goTo(3));
+    else if (index < cases.length - 1) newDay(index + 1);
     else { store.set('g21-case', '0'); state.screen = 'finish'; render(); }
   },
   // Back to the first stall with the money put back, so the child can choose again.

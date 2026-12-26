@@ -12,6 +12,9 @@ const P = {
   both: { lean: 0, head: -2, lx: -.8, ly: .1, br: 10, ms: 20, Lx: 76, Ly: 174, Lb: -.6, La: -6, Lh: 1, Rx: 198, Ry: 174, Rb: -.6, Ra: -6, Rh: 1 },
   wait: { lean: 0, head: 5, lx: 0, ly: .15, br: 4, ms: 24, mw: 58, Lx: 95, Ly: 229, Lb: .5, La: 0, Rx: 172, Ry: 218, Rb: 1, Ra: 70 },
   waitLook: { lean: -2, head: -4, lx: -.6, ly: .9, lid: .12, br: 2, ms: 20, mw: 54, Lx: 97, Ly: 230, Lb: .5, La: 0, Rx: 172, Ry: 218, Rb: 1, Ra: 70 },
+  // a wave
+  hi: { lean: 1, head: -5, br: 14, ms: 28, mw: 72, mo: 26, Lx: 66, Ly: 134, Lb: -1, La: -14, Lh: 1, Rx: 172, Ry: 218, Rb: 1, Ra: 70 },
+  hi2: { lean: -1, head: 4, br: 14, ms: 28, mw: 72, mo: 26, Lx: 79, Ly: 126, Lb: -1, La: 22, Lh: 1, Rx: 172, Ry: 218, Rb: 1, Ra: 70 },
   // hint
   aha: { y: -5, lean: 3, head: 7, lx: 0, ly: -.5, br: 26, ms: 26, mo: 34, mw: 56, Lx: 79, Ly: 126, Lb: -1, La: 10, Lh: 2, Rx: 172, Ry: 218, Rb: 1, Ra: 70 },
   down: { lean: -10, hip: 4, head: -9, hy: 2, lx: -.8, ly: 1, lid: .08, br: 6, ms: 20, mw: 60, mo: 14, Lx: 87, Ly: 230, Lb: -.35, La: -14, Lh: 2, Rx: 178, Ry: 214, Rb: 1, Ra: 70 },
@@ -34,6 +37,8 @@ const MOODS = {
   wrong: { still: .8, end: 6.4, keys: [[0, 'wait'], [.4, 'shrug'], [1.6, 'shrug'], [2.1, 'think'], [3.7, 'think'], [4.1, 'goOn', 1], [5.5, 'goOn'], [6, 'wait'], [6.4, 'wait']] },
   // small things between questions: a breath, a blink, now and then a look at the prices
   idle: { still: 0, end: 10, keys: [[0, 'wait'], [6.5, 'wait'], [6.9, 'waitLook'], [8.4, 'waitLook'], [8.8, 'wait'], [10, 'wait']] },
+  // hello to a new day
+  hello: { still: 1, end: 4.2, keys: [[0, 'wait'], [.35, 'hi'], [.6, 'hi2'], [.85, 'hi'], [1.1, 'hi2'], [1.35, 'hi'], [1.8, 'both', 1], [3, 'both', 1], [3.5, 'wait'], [4.2, 'wait']] },
   // right, but try again
   good: { still: 1, end: 3.2, keys: [[0, 'wait'], [.4, 'goOn', 1], [2.4, 'goOn'], [2.9, 'wait'], [3.2, 'wait']] },
   wait: { still: 0, end: 6, keys: [[0, 'wait'], [2.4, 'wait'], [2.8, 'waitLook'], [4.6, 'waitLook'], [5, 'wait'], [6, 'wait']] },
@@ -171,6 +176,8 @@ const zavi = (() => {
       if (!timer) tick();
     },
     say(next, delay = 0) { clearTimeout(waiting); if (!body) return; if (delay && !quiet()) waiting = setTimeout(play, delay, next); else play(next); },
+    // Leaves a still picture behind, so he can already stand on the next screen
+    leaveCopy(root) { const slot = root.querySelector?.('.zavi'); if (slot && body && slot.contains(body)) slot.replaceChildren(body.cloneNode(true)); },
     get mood() { return mood; },
   };
 })();

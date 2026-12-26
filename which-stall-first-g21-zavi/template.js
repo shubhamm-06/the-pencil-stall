@@ -194,6 +194,36 @@ const party = () => `<div class="hero"><div class="party" aria-hidden="true">${A
 }).join('')}<span class="party-disc"></span>${zavi.slot('right')}</div></div>`;
 const finishScreen = () => `<div class="content">${party()}<h1 tabindex="-1">You did it!</h1><p>${game.finish}</p><div class="answers"><button class="primary again" data-action="again">Play again</button></div></div>`;
 
+// ---------- A new day, or a new part ----------
+// Covers the screen for a moment so the child knows something new is starting. Then it opens onto the next question.
+//   chapter({ part, parts, title, text, pictures, look }, then)   a full screen: day 2 of 4, what is different today
+//   chapter({ title }, then)                                      a quick banner, for one more question in the same round
+// It goes on by itself. A tap goes on at once.
+let covering = null;
+function chapter({ part, parts, title, text = '', pictures, look = 0 }, then) {
+  if (typeof document.createElement !== 'function') { then(); return; }
+  covering?.remove(); closePlaces();
+  const cover = document.createElement('button'), full = Boolean(pictures), quick = calm();
+  cover.type = 'button'; covering = cover; cover.id = 'chapter'; cover.className = `${full ? 'full' : 'banner'} look-${look}`;
+  cover.setAttribute('aria-label', `${title}. ${text} Tap to go on.`);
+  const days = full ? `<span class="days">${Array.from({ length: parts }, (_, i) => `<i class="${i < part - 1 ? 'done' : i === part - 1 ? 'today' : ''}">${i < part - 1 ? tick : i + 1}</i>`).join('')}</span>` : '';
+  cover.innerHTML = full
+    ? `<span class="awning"></span><span class="chapter-words">${days}<strong>${title}</strong><span class="chapter-text">${text}</span></span><span class="chapter-stage">${picture(pictures[0])}${zavi.slot().replace(/div/g, 'span')}${picture(pictures[1])}</span>`
+    : `<span class="ribbon"><strong>${title}</strong></span>`;
+  document.body.append(cover);
+  if (full) { zavi.leaveCopy(app); zavi.stand(cover); zavi.say('hello', 350); }
+  cover.focus({ preventScroll: true });
+  let left = false;
+  const leave = () => {
+    if (left) return; left = true; clearTimeout(timer);
+    zavi.leaveCopy(cover); then();
+    cover.classList.add('leave');
+    setTimeout(() => { cover.remove(); if (covering === cover) covering = null; }, quick ? 0 : 520);
+  };
+  const timer = setTimeout(leave, full ? 3400 : 1250), ready = performance.now() + (quick ? 0 : 450);
+  cover.addEventListener('click', () => { if (performance.now() > ready) leave(); });
+}
+
 // ---------- Draw ----------
 function render() {
   const before = view;
