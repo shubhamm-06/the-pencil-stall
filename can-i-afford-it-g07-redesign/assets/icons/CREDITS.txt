@@ -1,0 +1,6 @@
+apple, ball, bulb, comic, juice, kite, popcorn, stickers (.svg): Google Noto Emoji, Apache License 2.0. https://github.com/googlefonts/noto-emoji. comic and stickers are combined from several Noto pictures.
+wallet.svg: Phosphor Icons (duotone), MIT License. https://phosphoricons.com
+Sound and help icons (inline in template.js): Phosphor Icons, MIT License, Copyright (c) 2023 Phosphor Icons. https://phosphoricons.com
+../zavi-happy.svg, ../zavi-helping.svg: made with DiceBear "Adventurer" by Lisa Wischofsky, CC BY 4.0. https://www.dicebear.com/styles/adventurer
+../nunito-600.woff2, ../nunito-800.woff2: Nunito, SIL Open Font License 1.1, see ../NUNITO-LICENSE.txt
+../vt323.woff2, ../vt323-rupee.woff2: VT323 by Peter Hull (only the characters the bill needs), SIL Open Font License 1.1, see ../VT323-LICENSE.txt
