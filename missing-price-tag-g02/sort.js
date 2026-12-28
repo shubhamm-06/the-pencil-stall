@@ -21,22 +21,35 @@ const later = (f, ms) => timers.push(setTimeout(f, ms));
 
 // ---------- Sizes ----------
 const SIZES = {
-  phone: { side: 20, bar: 14, qtop: 106, stage: 267, zh: 172, ask: 35, lh: 41, cw: 196, ch: 188, icon: 92, name: 30, bh: 200, bm: 22, gap: 12, label: 24, sign: 44, hand: 62, mt: 25, mx: 19, mb: 50 },
-  small: { side: 16, bar: 8, qtop: 80, stage: 206, zh: 130, ask: 28, lh: 33, cw: 166, ch: 152, icon: 70, name: 24, bh: 152, bm: 16, gap: 12, label: 20, sign: 34, hand: 52, mt: 22, mx: 17, mb: 46 },
-  tiny: { side: 12, bar: 4, qtop: 72, stage: 182, zh: 114, ask: 25, lh: 30, cw: 150, ch: 134, icon: 56, name: 21, bh: 132, bm: 12, gap: 10, label: 18, sign: 28, hand: 46, mt: 20, mx: 16, mb: 44 },
-  side: { side: 20, bar: 6, qtop: 0, stage: 56, zh: 146, ask: 30, lh: 35, cw: 150, ch: 124, icon: 54, name: 21, bh: 124, bm: 12, gap: 14, label: 19, sign: 28, hand: 46, mt: 20, mx: 16, mb: 44 },
+  phone: { ch: 116, art: 66, name: 23, note: 17, price: 26, bh: 200, bm: 22, gap: 12, label: 22, sign: 44, hand: 58, mt: 21, mx: 18, mb: 56 },
+  small: { ch: 88, art: 52, name: 20, note: 15, price: 23, bh: 152, bm: 16, gap: 12, label: 20, sign: 34, hand: 50, mt: 20, mx: 17, mb: 48 },
+  tiny: { ch: 72, art: 44, name: 18, note: 14, price: 20, bh: 132, bm: 12, gap: 10, label: 17, sign: 28, hand: 44, mt: 18, mx: 16, mb: 42 },
+  side: { ch: 76, art: 46, name: 19, note: 14, price: 22, bh: 124, bm: 12, gap: 14, label: 19, sign: 28, hand: 44, mt: 19, mx: 16, mb: 44 },
 };
-const HAIR = 41, FEET = 318, EAR = 205; // lines in Zavi's own drawing
+const clamp = (a, v, b) => Math.max(a, Math.min(v, b));
 function layout() {
   const W = app.clientWidth, H = app.clientHeight, side = W > H && H < 560;
   const L = { ...SIZES[side ? 'side' : H < 600 || W < 340 ? 'tiny' : H < 720 || W < 390 ? 'small' : 'phone'], W, H, wide: side };
-  const n = now().places.length, x0 = side ? Math.max(290, W * .4) : L.side, right = W - L.side, k = L.zh / (FEET - HAIR);
-  L.k = k; L.top = H - L.bm - L.bh; L.bw = (right - x0 - (n - 1) * L.gap) / n; L.x = i => x0 + i * (L.bw + L.gap); L.x0 = x0;
-  // A short screen takes a little from the card, never from its words
-  const room = L.top - L.stage, fit = Math.min(1, (room - 34) / L.ch); L.ch = Math.round(L.ch * fit); L.icon = Math.round(L.icon * (fit < 1 ? fit * .92 : 1));
-  L.cx = (x0 + right) / 2 - L.cw / 2; L.cy = Math.round(L.stage + (room - L.ch) / 2 - (fit < 1 ? 4 : -4));
-  L.zx = L.side - (280 - EAR) * k; L.zy = side ? H * .5 + L.zh / 2 - FEET * k : L.stage + 3 - FEET * k;
-  L.qx = side ? L.side + 92 : L.side + (EAR - 45) * k + 14; L.qw = (side ? x0 - 26 : right) - L.qx; if (side) L.qtop = H * .5 - 58;
+  const tall = H > 700, mid = H > 600;
+  L.side = side ? 22 : Math.round(clamp(18, W * .059, 28));
+  const n = now().places.length, x0 = side ? Math.max(290, W * .4) : L.side, right = W - L.side;
+  L.top = H - L.bm - L.bh; L.bw = (right - x0 - (n - 1) * L.gap) / n; L.x = i => x0 + i * (L.bw + L.gap); L.x0 = x0;
+  L.bar = side ? 4 : tall ? 12 : mid ? 8 : 6;
+  L.ask = Math.round(side ? clamp(19, W * .0295, 24) : tall ? clamp(21, W * .0665, 28) : mid ? clamp(20, W * .066, 25) : clamp(19, W * .062, 22));
+  L.lh = Math.round(L.ask * 1.22);
+  const gap = tall ? clamp(30, H * .06 - 8, 58) : mid ? 20 : 14, air = tall ? 18 : 14;
+  const stage = L.ask * 1.22 * 4 + gap, zt = side ? 146 : stage * 1.19, zw = zt * 280 / 330;
+  L.zt = zt; L.zw = zw; L.cw = Math.min(right - x0, side ? 360 : 420); L.cx = Math.round((x0 + right) / 2 - L.cw / 2);
+  if (side) {
+    L.qtop = H * .5 - 58; L.qx = L.side + 92; L.qw = x0 - 26 - L.qx; L.stage = 56; L.cy = 62; L.ch = Math.min(L.ch, L.top - L.cy - 40);
+    L.zx = L.side - zw * .262; L.zy = H * .5 + 73 - zt;
+  } else {
+    L.qtop = L.bar + 44 + gap; L.stage = L.cy = Math.round(L.qtop + stage);
+    L.ch = Math.min(L.ch, L.top - L.cy - 46);
+    L.qx = L.side + zw * .572 + air; L.qw = right - L.qx;
+    L.zx = L.side - zw * .262; L.zy = L.cy + zt * .0364 + 3 - zt; // his feet are on the top edge of the card
+  }
+  L.art = Math.min(L.art, L.ch - 20);
   return L;
 }
 
@@ -69,46 +82,54 @@ function holder(i, L, full) {
     ${ticked === i ? `<span class="tick" style="top:${lip - 20}px">${icon('check', 24, '#fff')}</span>` : ''}${!full && inside.length > 3 ? `<span class="count" style="top:${lip - 16}px">${inside.length}</span>` : ''}</button>`;
 }
 function arrows(L) {
-  const n = now().places.length, bottom = L.top - 8, side = L.cy + L.ch * .55;
-  const line = (d, x, y) => `<path d="${d}" stroke-dasharray="1 11"></path><path d="M${x - 11} ${y - 13} ${x} ${y} ${x + 11} ${y - 13}"></path>`;
+  const bottom = L.top - 8, from = L.cy + L.ch + 24; if (bottom - from < 26) return '';
   return `<svg class="arrows" width="${L.W}" height="${L.H}" aria-hidden="true">${now().places.map((_, i) => {
-    if (n === 3 && i === 1) { const x = L.x(1) + L.bw / 2, y = L.cy + L.ch + 28; return bottom - y < 14 ? '' : line(`M${x} ${y}V${bottom - 5}`, x, bottom); }
-    const d = i ? 1 : -1, sx = i ? L.cx + L.cw + 20 : L.cx - 20, x = Math.max(16, Math.min(L.W - 16, L.x(i) + L.bw / 2 + d * L.bw * (n === 2 ? .14 : 0)));
-    return line(`M${sx} ${side}Q${x} ${side} ${x} ${bottom - 6}`, x, bottom);
+    const x = L.x(i) + L.bw / 2;
+    return `<path d="M${x} ${from}V${bottom - 5}" stroke-dasharray="1 11"></path><path d="M${x - 11} ${bottom - 13} ${x} ${bottom} ${x + 11} ${bottom - 13}"></path>`;
   }).join('')}</svg>`;
 }
 const HAND = `<svg class="hand" viewBox="0 0 256 256" aria-hidden="true"><path fill="#fff" d="M196 88a27.900 27.900 0 0 0-13.400 3.400A28 28 0 0 0 140 77.900V44a28 28 0 0 0-56 0v80l-3.800-6.100a28 28 0 0 0-48.400 28.200C64 218 90 248 136 248a88.100 88.100 0 0 0 88-88v-44a28 28 0 0 0-28-28Z"></path><path fill="${INK}" d="M196 88a27.900 27.900 0 0 0-13.400 3.400A28 28 0 0 0 140 77.900V44a28 28 0 0 0-56 0v80l-3.800-6.100a28 28 0 0 0-48.400 28.200C64 218 90 248 136 248a88.100 88.100 0 0 0 88-88v-44a28 28 0 0 0-28-28Zm12 72a72.100 72.100 0 0 1-72 72c-36.600 0-58.400-23.500-89.900-93.400l-.3-.7a12 12 0 0 1 20.800-12l18.700 30A8 8 0 0 0 100 152V44a12 12 0 0 1 24 0v68a8 8 0 0 0 16 0v-12a12 12 0 0 1 24 0v20a8 8 0 0 0 16 0v-4a12 12 0 0 1 24 0Z"></path></svg>`;
 
 // ---------- Screens ----------
-const bar = progress => `<div class="bar"><button class="tool" data-do="sound" aria-label="Sound" aria-pressed="${!muted}">${icon(muted ? 'volume-off' : 'volume-up', 30, '#64788e')}</button>${progress === null ? '<span class="grow"></span>'
-  : `<span class="track grow" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}"><i style="width:${progress * 100}%"></i></span><button class="tool" data-do="hint" aria-label="Hint" ${message || at >= now().cards.length ? 'disabled' : ''}>${icon('lightbulb', 30, '#f2a900')}</button>`}<button class="tool" data-do="help" aria-label="How to play">${icon('help', 30, '#64788e')}</button></div>`;
+const line = (name, size) => `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" class="icon" style="width:${size}px;height:${size}px">${LINE[name]}</svg>`;
+let filled = 0;
+function bar(progress) {
+  const from = Math.min(filled, progress ?? 0), grew = progress !== null && progress > filled; if (progress !== null) filled = progress;
+  return `<div class="bar"><button class="tool" data-do="sound" aria-label="Sound" aria-pressed="${muted}" data-tip="${muted ? 'Sound off' : 'Sound on'}">${line(muted ? 'off' : 'on', 29)}</button>${progress === null ? '<span></span><span></span>'
+    : `<span class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}"><i class="${grew ? 'filling' : ''}" style="width:${progress * 100}%;--from:${from * 100}%"></i></span><button class="tool" data-do="hint" aria-label="Hint" data-tip="Hint" ${message || at >= now().cards.length ? 'disabled' : ''}>${icon('lightbulb', 29, '#f2a900')}</button>`}<button class="tool" data-do="help" aria-label="How to play" data-tip="How to play">${line('help', 29)}</button></div>`;
+}
 function box(kind, title, text, button) {
   message = { kind, title, text, button }; render(); const ready = () => { if (!tour) one('.message button')?.focus({ preventScroll: true }); };
   if (one('.message.late') && !calm()) later(ready, 1600); else later(ready, 30); // it can only take focus once it is on the screen
 }
 let newCard = true;
+const PAPER = Array.from({ length: 22 }, (_, i) => {
+  const turn = i / 22 * Math.PI * 2 + (i % 3) * .12, far = [112, 86, 132][i % 3], down = Math.sin(turn) > 0 ? .6 : .86;
+  return `<i style="--x:${Math.round(Math.cos(turn) * far)}px;--y:${Math.round(Math.sin(turn) * far * down)}px;--r:${i * 67 % 360}deg;--d:${i % 5 * 40}ms;--c:var(--p${i % 4})"></i>`;
+}).join('');
 function render() {
   if (page === 'start' || page === 'end') {
     const end = page === 'end', again = !end && saved > 0 && round > 0;
-    app.className = 'cover'; app.innerHTML = `${bar(null)}<div class="hero">${end ? '' : `<span class="tile">${icon(GAME.icons[0], 40)}</span>`}${zavi.slot(end ? 'right' : 'tell')}${end ? '' : `<span class="tile">${icon(GAME.icons[1], 40)}</span>`}</div>
-      <h1 tabindex="-1">${end ? GAME.end[0] : GAME.title}</h1><p>${end ? GAME.end[1] : GAME.intro}</p><div class="foot"><button class="go" data-do="${end ? 'again' : 'start'}">${end ? 'Play again' : again ? 'Continue' : 'Start'}</button>${again ? '<button class="plain" data-do="again">Start again</button>' : ''}</div>`;
+    const art = i => `<span class="art" style="--i:${i}">${icon(GAME.icons[i], 64)}</span>`;
+    const hero = end ? `<div class="party" aria-hidden="true">${PAPER}<span class="party-disc"></span>${zavi.slot('right')}</div>` : `${art(0)}${zavi.slot('tell')}${art(1)}`;
+    app.className = 'cover'; app.style.cssText = ''; app.innerHTML = `${bar(null)}<div class="hero">${hero}</div>
+      <h1 tabindex="-1">${end ? GAME.end[0] : GAME.title}</h1><p>${end ? GAME.end[1] : again ? 'Welcome back! Let’s keep going.' : GAME.intro}</p><div class="foot"><button class="go" data-do="${end ? 'again' : 'start'}">${end ? 'Play again' : again ? 'Continue' : 'Start'}</button>${again ? '<button class="plain" data-do="again">Start again</button>' : ''}</div>`;
     zavi.stand(app); return;
   }
   const L = layout(), { cards, places, ask } = now(), finished = at >= cards.length, c = card(), left = cards.length - at - 1, teach = !taught && at === 0 && !message;
   app.className = `play ${L.wide ? 'wide' : ''}`; app.style.cssText = `--side:${L.side}px;--bar:${L.bar}px;--mt:${L.mt}px;--mx:${L.mx}px;--mb:${L.mb}px`;
-  const long = c && c.name.length > 12, fs = L.name - (long ? 4 : 0);
+  const long = c && c.name.length > 12, fs = L.name - (long ? 3 : 0);
   const pace = message?.seen ? 'still' : finished ? 'late' : ''; if (message) message.seen = true; // at the end the child first sees the boxes, then the message comes
   let middle = '';
   if (!finished) {
-    const size = Math.round(L.icon * (c.under ? .72 : 1) * (long ? .8 : 1));
-    middle = [2, 1].map(j => left >= j ? `<span class="pile" style="left:${L.cx + 11 * j}px;top:${L.cy + 10 * j}px;width:${L.cw - 22 * j}px;height:${L.ch}px;background:${['#eef6fd', '#e2f0fc'][j - 1]}"></span>` : '').join('')
+    middle = [2, 1].map(j => left >= j ? `<span class="pile" style="left:${L.cx + 10 * j}px;top:${L.cy + 8 * j}px;width:${L.cw - 20 * j}px;height:${L.ch}px"></span>` : '').join('')
       + (teach ? arrows(L) : '')
-      + `<button class="card ${message?.kind === 'wrong' ? 'bad' : ''} ${newCard ? 'new' : ''} ${teach && !newCard ? 'teach' : ''}" data-do="card" aria-label="${c.name}${c.under ? ', ' + c.under : ''}. Choose where it goes." style="left:${L.cx}px;top:${L.cy}px;width:${L.cw}px;height:${L.ch}px;font-size:${fs}px" ${message ? 'inert' : ''}>${c.icon ? icon(c.icon, size) : ''}<span class="label">${c.name}</span>${c.under ? `<span class="under ${c.under[0] === '₹' ? 'price' : ''}">${c.under}</span>` : ''}</button>`
-      + (teach ? HAND.replace('class="hand"', `class="hand" style="left:${L.cx + L.cw * .66}px;top:${L.cy + L.ch * .82}px;width:${L.hand}px"`) : '');
+      + `<button class="card ${message?.kind === 'wrong' ? 'bad' : ''} ${newCard ? 'new' : ''} ${teach && !newCard ? 'teach' : ''}" data-do="card" aria-label="${c.name}${c.under ? ', ' + c.under : ''}. Choose where it goes." style="left:${L.cx}px;top:${L.cy}px;width:${L.cw}px;height:${L.ch}px;--art:${L.art}px;--note:${L.note}px;--price:${L.price}px;font-size:${fs}px" ${message ? 'inert' : ''}>${icon(c.icon || 'help', L.art)}<span class="label">${c.name}</span>${c.under ? `<span class="under ${c.under[0] === '₹' ? 'price' : ''}">${c.under}</span>` : '<span></span>'}</button>`
+      + (teach ? HAND.replace('class="hand"', `class="hand" style="left:${L.cx + L.cw * .62}px;top:${L.cy + L.ch * .58}px;width:${L.hand}px"`) : '');
   }
-  app.innerHTML = `${bar(at / cards.length)}${message ? `<div class="dim ${pace}"></div>` : ''}<h1 tabindex="-1" style="left:${L.qx}px;top:${L.qtop}px;width:${L.qw}px;font-size:${L.ask}px;line-height:${L.lh}px">${ask}</h1>
-    <div class="spot" style="left:${L.zx}px;top:${L.zy}px;width:${280 * L.k}px;height:${330 * L.k}px">${zavi.slot()}</div>${finished ? '' : places.map((_, i) => holder(i, L)).join('')}${middle}
-    ${message ? `<div class="message ${message.kind} ${pace}" role="status" style="left:${L.x0 - 4}px;right:${L.side - 4}px;bottom:${L.bm - 8}px;min-height:${L.bh + 18}px"><strong>${message.title}</strong><p>${message.text.replace(/\*(.+?)\*/g, '<b>$1</b>')}</p><button class="go" data-do="close">${message.button}</button></div>` : ''}`;
+  app.innerHTML = `${bar(at / cards.length)}${message ? `<div class="dim ${message.kind} ${pace}"></div>` : ''}<h1 tabindex="-1" class="question" style="left:${L.qx}px;top:${L.qtop}px;width:${L.qw}px;font-size:${L.ask}px;line-height:${L.lh}px">${withWords(ask)}</h1>
+    <div class="spot" style="left:${L.zx}px;top:${L.zy}px;width:${L.zw}px;height:${L.zt}px">${zavi.slot()}</div>${finished ? '' : places.map((_, i) => holder(i, L)).join('')}${middle}
+    ${message ? `<div class="message ${message.kind} ${pace}" role="status" style="left:${L.x0 - 6}px;right:${L.side - 6}px;bottom:${L.bm - 6}px;min-height:${L.bh + 16}px"><strong>${message.title}</strong><p>${message.text.replace(/\*(.+?)\*/g, '<b>$1</b>')}</p><button class="go" data-do="close">${message.button}</button></div>` : ''}`;
   if (finished) showSorted(L);
   zavi.stand(app); if (newCard) { newCard = false; if (teach) later(() => one('.card.new')?.classList.replace('new', 'teach'), 450); }
 }
@@ -139,16 +160,17 @@ function showSorted(L) {
 }
 
 // ---------- A new round ----------
-// It starts straight away. Only when something has changed, a full screen says what is new.
+// It starts straight away. Only when something has changed, the Choose banner slides across and says what is new.
 function openRound(n) {
-  round = n; at = 0; message = null; ticked = null; newCard = true; timers.forEach(clearTimeout); timers = []; store.set(GAME.id, String(n));
-  const { news } = now(), begin = () => { zavi.leaveCopy(cover ?? app); page = 'play'; busy = false; render(); zavi.say('tell', 400); one('h1').focus({ preventScroll: true }); };
-  let cover = null; if (!news) { begin(); return; }
-  busy = true; cover = document.createElement('button'); cover.id = 'news'; cover.className = `look-${n % 4}`; cover.setAttribute('aria-label', `${news.text} Tap to go on.`);
-  cover.innerHTML = `<span class="awning"></span><span class="news-words"><span class="news-tile">${icon(news.icon, 64)}</span><strong>${news.text}</strong></span><span class="news-stage"><span class="news-zavi">${zavi.slot().replace(/div/g, 'span')}</span></span>`;
-  zavi.leaveCopy(app); document.body.append(cover); zavi.stand(cover); zavi.say('hello', 350); cover.focus({ preventScroll: true });
-  let gone = false; const go = () => { if (gone) return; gone = true; clearTimeout(timer); begin(); cover.classList.add('leave'); setTimeout(() => cover.remove(), calm() ? 0 : 480); };
-  const timer = setTimeout(go, 3600); cover.onclick = go;
+  round = n; message = null; ticked = null; newCard = true; timers.forEach(clearTimeout); timers = []; store.set(GAME.id, String(n));
+  const { news } = now(), begin = () => { at = 0; filled = 0; page = 'play'; busy = false; render(); zavi.say('tell', 400); one('h1').focus({ preventScroll: true }); };
+  if (!news) { begin(); return; }
+  busy = true; const cover = document.createElement('button'); cover.id = 'news'; cover.type = 'button';
+  cover.innerHTML = `<span class="ribbon">${icon(news.icon, 56, INK)}<strong>${news.text}</strong></span>`;
+  document.body.append(cover); cover.focus({ preventScroll: true });
+  let gone = false; const ready = performance.now() + (calm() ? 0 : 450);
+  const go = () => { if (gone) return; gone = true; clearTimeout(timer); begin(); cover.classList.add('leave'); setTimeout(() => cover.remove(), calm() ? 0 : 420); };
+  const timer = setTimeout(go, 2600); cover.onclick = () => { if (performance.now() > ready) go(); };
 }
 
 // ---------- Sorting ----------
@@ -158,17 +180,17 @@ function put(i, from = '') {
   busy = true; taught = true; app.querySelectorAll('.arrows,.hand').forEach(x => x.remove()); el.classList.remove('teach', 'new'); lift(-1);
   const place = one(`[data-place="${i}"]`).getBoundingClientRect(), base = el.offsetParent.getBoundingClientRect();
   const x = place.left - base.left + place.width / 2 - el.offsetLeft - el.offsetWidth / 2, y = place.top - base.top - el.offsetTop - el.offsetHeight * .5, start = from || 'none';
-  const drop = `translate(${x}px,${y}px) scale(.55)`, fast = calm() ? 1 : 0; el.style.transform = ''; el.classList.remove('drag');
+  const small = Math.min(.55, one(`[data-place="${i}"]`).offsetWidth * .8 / el.offsetWidth), drop = `translate(${x}px,${y}px) scale(${small})`, fast = calm() ? 1 : 0; el.style.transform = ''; el.classList.remove('drag'); el.classList.add('fly');
   if (good) {
-    const fly = el.animate([{ transform: start }, { transform: drop, opacity: 1, offset: .65 }, { transform: `translate(${x}px,${y + 60}px) scale(.3)`, opacity: 0 }], { duration: fast || 380, easing: 'ease-in', fill: 'forwards' });
+    const fly = el.animate([{ transform: start }, { transform: drop, opacity: 1, offset: .65 }, { transform: `translate(${x}px,${y + 60}px) scale(${small * .55})`, opacity: 0 }], { duration: fast || 380, easing: 'ease-in', fill: 'forwards' });
     fly.onfinish = () => {
       play('right'); at++; ticked = i; newCard = true; render(); zavi.say('right');
       if (at < now().cards.length) { busy = false; if (keyboard) one('.card').focus(); later(() => { ticked = null; one('.tick')?.remove(); }, 1300); return; }
-      ticked = null; busy = false; box('right', 'All sorted!', now().done, 'Next');
+      ticked = null; busy = false; box('right', 'All sorted!', now().done, round + 1 < GAME.rounds.length ? 'Continue' : 'Finish');
     };
   } else {
     const back = el.animate([{ transform: start }, { transform: drop, offset: .45 }, { transform: drop, offset: .58 }, { transform: 'none' }], { duration: fast || 620, easing: 'ease-in-out' });
-    back.onfinish = () => { busy = false; play('wrong'); box('wrong', 'Not quite', c.why, 'Try again'); zavi.say('wrong'); };
+    back.onfinish = () => { busy = false; el.classList.remove('fly'); play('wrong'); box('wrong', 'Not quite', c.why, 'Try again'); zavi.say('wrong'); };
   }
 }
 const lift = i => app.querySelectorAll('.holder').forEach((h, j) => h.classList.toggle('lift', i === j));
@@ -176,12 +198,13 @@ const lift = i => app.querySelectorAll('.holder').forEach((h, j) => h.classList.
 let hold = null, dragged = false;
 app.addEventListener('pointerdown', e => {
   const el = e.target.closest('.card'); dragged = false; if (!el || e.button || busy || message || hold) return;
-  hold = { el, id: e.pointerId, x: e.clientX, y: e.clientY, over: -1, to: '' }; try { el.setPointerCapture(e.pointerId); } catch { /* moves still reach the page */ }
+  const base = el.offsetParent.getBoundingClientRect(); // measured without the little sway that shows how to drag
+  hold = { el, id: e.pointerId, x: e.clientX, y: e.clientY, over: -1, to: '', gx: e.clientX - base.left - el.offsetLeft - el.offsetWidth / 2, gy: e.clientY - base.top - el.offsetTop - el.offsetHeight / 2 }; try { el.setPointerCapture(e.pointerId); } catch { /* moves still reach the page */ }
 });
 addEventListener('pointermove', e => {
   if (!hold || e.pointerId !== hold.id) return; const dx = e.clientX - hold.x, dy = e.clientY - hold.y;
   if (!dragged) { if (Math.hypot(dx, dy) < 6) return; dragged = true; hold.el.classList.remove('teach', 'new'); hold.el.classList.add('drag'); app.querySelectorAll('.arrows,.hand').forEach(x => x.remove()); }
-  hold.to = `translate(${dx}px,${dy}px) rotate(${Math.max(-10, Math.min(10, dx / 12))}deg) scale(.86)`; hold.el.style.transform = hold.to;
+  const k = clamp(.5, one('.holder').offsetWidth / hold.el.offsetWidth, .86); hold.to = `translate(${dx + hold.gx}px,${dy + hold.gy * (1 - k)}px) rotate(${clamp(-7, dx / 16, 7)}deg) scale(${k})`; hold.el.style.transform = hold.to;
   const L = [...app.querySelectorAll('.holder')].map(h => h.getBoundingClientRect()), r = hold.el.getBoundingClientRect(), mx = r.left + r.width / 2, low = r.bottom;
   const hit = (x, y) => L.findIndex(b => x > b.left - 5 && x < b.right + 5 && y > b.top - 6);
   let over = hit(e.clientX, e.clientY); if (over < 0) over = hit(mx, low - 26); if (over !== hold.over) { hold.over = over; lift(over); }
@@ -196,10 +219,10 @@ addEventListener('pointerup', e => letGo(e, false)); addEventListener('pointerca
 app.addEventListener('click', e => {
   if (dragged) { dragged = false; return; }
   const place = e.target.closest('[data-place]'); if (place) { put(+place.dataset.place); return; }
-  const what = e.target.closest('[data-do]')?.dataset.do; if (!what || busy) return; if (what !== 'sound' && what !== 'card') play('tap');
+  const what = e.target.closest('[data-do]')?.dataset.do; if (busy || (!what && !e.target.closest('[data-word]'))) return; if (what !== 'sound' && what !== 'card') play('tap');
   if (what === 'sound') { muted = !muted; store.set('curiotell-muted', String(muted)); render(); one('[data-do="sound"]').focus({ preventScroll: true }); }
   if (what === 'help') startTour();
-  if (what === 'hint') { box('hint', 'Hint', card().hint, 'Got it'); zavi.say('hint'); }
+  if (what === 'hint') { box('hint', 'Here’s a hint', card().hint, 'Got it'); zavi.say('hint'); }
   if (what === 'start') openRound(round);
   if (what === 'again') { taught = false; openRound(0); }
   if (what === 'card') { // a tap on the card shows where it can go
@@ -207,15 +230,35 @@ app.addEventListener('click', e => {
     if (!calm()) app.querySelectorAll('.holder').forEach((h, i) => h.animate([{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], { duration: 320, delay: i * 90, easing: 'ease-out' }));
   }
   if (what === 'close') {
-    const kind = message.kind; message = null;
+    const kind = message.kind;
+    leaveMessage(() => {
+    message = null;
     if (kind !== 'right') { render(); zavi.say('idle'); one('.card').focus({ preventScroll: true }); return; }
-    if (round + 1 < GAME.rounds.length) openRound(round + 1); else { store.set(GAME.id, '0'); page = 'end'; round = 0; at = 0; render(); play('right'); one('h1').focus({ preventScroll: true }); }
+    if (round + 1 < GAME.rounds.length) openRound(round + 1); else { store.set(GAME.id, '0'); page = 'end'; round = 0; at = 0; filled = 0; render(); play('right'); one('h1').focus({ preventScroll: true }); }
+    });
   }
+  const word = e.target.closest('[data-word]'); if (word) openWord(word.dataset.word);
 });
+function leaveMessage(then) {
+  if (calm()) { then(); return; }
+  busy = true; app.querySelectorAll('.message,.dim').forEach(x => x.classList.add('leave')); setTimeout(() => { busy = false; then(); }, 260);
+}
+
+// ---------- A new word, as in Choose: what it means, one small example, and the result ----------
+const wordBox = document.getElementById('word-box'), seen = new Set();
+const withWords = text => Object.keys(GAME.words ?? {}).reduce((t, w) => t.replace(new RegExp(`\\b(${w})\\b`, 'i'), (_, hit) => `<button class="word ${seen.has(w) ? '' : 'new'}" data-word="${w}">${hit}</button>`), text);
+function openWord(name) {
+  const w = GAME.words[name]; seen.add(name); one(`[data-word="${name}"]`)?.classList.remove('new');
+  wordBox.innerHTML = `<img class="face" src="${FACE}" alt="Zavi"><h2 id="word-title">${name}</h2><p class="meaning">${w.meaning}</p><div class="word-example">${w.example.map(([label, value]) => `<span>${label}<b>${value}</b></span>`).join('')}</div><p class="word-result">${w.result}</p><button class="go">Got it</button>`;
+  wordBox.showModal();
+}
+wordBox.addEventListener('click', e => { if (e.target.closest('.go') || e.target === wordBox) { play('tap'); wordBox.close(); } });
+wordBox.addEventListener('close', () => one('[data-word]')?.focus({ preventScroll: true }));
 
 // ---------- "?" tour, the same as in the Choose games ----------
 // Lights up one part of the screen at a time and points at it. Only the parts on the screen right now are shown.
 const STOPS = [
+  ['.word', () => 'Tap a yellow word to learn it.'],
   ['.card', () => 'Look at this card. Where does it go?'],
   ['button.holder:not([inert])', () => `Drag it into the right ${now().skin}. Or just tap the ${now().skin}.`],
   ['.tool[data-do="hint"]:not(:disabled)', () => 'Stuck? Tap here for a hint.'],

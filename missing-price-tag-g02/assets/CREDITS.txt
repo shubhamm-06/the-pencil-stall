@@ -1,3 +1,4 @@
 Icons: Material Symbols by Google, Apache License 2.0. https://fonts.google.com/icons
 Zavi's head: DiceBear "Adventurer" by Lisa Wischofsky, CC BY 4.0. https://www.dicebear.com/styles/adventurer/
 Font: Nunito, SIL Open Font License. See NUNITO-LICENSE.txt
+Top bar icons: Phosphor, MIT licence. https://phosphoricons.com

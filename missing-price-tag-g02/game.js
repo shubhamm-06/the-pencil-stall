@@ -5,12 +5,16 @@
 //   cards    3 to 8. in = which place is right (0, 1, 2). under = a price or a very short note
 //   news     only if something changed since the last round: a full screen shows it. Leave it out and the round just starts
 //   *word*   makes a word bold in why, hint and done
+//   words    hard words in a question: meaning, two small examples that are not cards in this game, and a result
 //   why      shown when the card goes to the wrong place.  hint = shown from the bulb
 const GAME = {
   id: 'g02-missing-price-tag',
   title: 'The missing price tag',
   intro: 'You’re going to the park. What costs money?',
   icons: ['park', 'directions-bus'],
+  words: {
+    cost: { meaning: 'The money you pay to get something.', example: [['A pencil', '₹10'], ['A hug', '₹0']], result: 'The pencil costs money. The hug is free.' },
+  },
   rounds: [
     {
       skin: 'box',
@@ -35,5 +39,5 @@ const GAME = {
       done: 'The school pays *₹15* for the bus. You pay *₹20* for the poster.',
     },
   ],
-  end: ['Great sorting!', 'Now you can spot what costs you money.'],
+  end: ['You did it!', 'Now you can spot what costs you money.'],
 };
