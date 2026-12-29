@@ -27,7 +27,25 @@ const SIZES = {
   side: { ch: 76, art: 46, name: 19, note: 14, price: 22, bh: 124, bm: 12, gap: 14, label: 19, sign: 28, hand: 44, mt: 19, mx: 16, mb: 44 },
 };
 const clamp = (a, v, b) => Math.max(a, Math.min(v, b));
+// Laptops and tablets get the Choose window: a wide frame with everything in one 580px column
+const BIG = matchMedia('(min-width:700px) and (min-height:560px)');
+function bigLayout(W, H) {
+  const tall = innerHeight > 700, roomy = innerHeight > 800, low = innerHeight <= 640;
+  const L = { ...SIZES.phone, W, H, wide: false, big: true, ch: roomy ? 104 : tall ? 96 : 82, art: roomy ? 68 : tall ? 64 : 54,
+    name: 22, note: 17, price: 27, bh: roomy ? 190 : tall ? 170 : 148, bm: low ? 22 : 30, gap: 12, label: 23, sign: 44, hand: 58, mt: 21, mx: 18, mb: 56 };
+  const n = now().places.length, col = Math.min(580, W - 72), gap = roomy ? 36 : tall ? 24 : 15;
+  L.side = Math.round((W - col) / 2); L.bar = low ? 12 : 22; L.x0 = L.cx = L.side; L.cw = col;
+  L.top = H - L.bm - L.bh; L.bw = (col - (n - 1) * L.gap) / n; L.x = i => L.side + i * (L.bw + L.gap);
+  const stage = (tall ? 27 : 24) * 1.22 * (tall ? 3 : 2.6) + gap, zt = stage * 1.19, zw = zt * 280 / 330;
+  L.zt = zt; L.zw = zw; L.qtop = L.bar + 44 + (tall ? 74 : 0) + gap; // 74 is where Choose keeps the wallet
+  L.qh = Math.round(stage - gap); L.cy = L.stage = Math.round(L.qtop + stage);
+  L.ask = now().ask.length <= 32 ? (tall ? 30 : 27) : tall ? 27 : 24; L.lh = Math.round(L.ask * 1.3);
+  L.qx = L.side + zw * .572 + 26; L.qw = L.side + col - L.qx;
+  L.zx = L.side - zw * .262; L.zy = L.cy + zt * .0364 + 3 - zt;
+  return L;
+}
 function layout() {
+  if (BIG.matches) return bigLayout(app.clientWidth, app.clientHeight);
   const W = app.clientWidth, H = app.clientHeight, side = W > H && H < 560;
   const L = { ...SIZES[side ? 'side' : H < 600 || W < 340 ? 'tiny' : H < 720 || W < 390 ? 'small' : 'phone'], W, H, wide: side };
   const tall = H > 700, mid = H > 600;
@@ -117,7 +135,7 @@ function render() {
     zavi.stand(app); return;
   }
   const L = layout(), { cards, places, ask } = now(), finished = at >= cards.length, c = card(), left = cards.length - at - 1, teach = !taught && at === 0 && !message;
-  app.className = `play ${L.wide ? 'wide' : ''}`; app.style.cssText = `--side:${L.side}px;--bar:${L.bar}px;--mt:${L.mt}px;--mx:${L.mx}px;--mb:${L.mb}px`;
+  app.className = `play ${L.wide ? 'wide' : ''} ${L.big ? 'big' : ''}`; app.style.cssText = `--side:${L.side}px;--bar:${L.bar}px;--mt:${L.mt}px;--mx:${L.mx}px;--mb:${L.mb}px`;
   const long = c && c.name.length > 12, fs = L.name - (long ? 3 : 0);
   const pace = message?.seen ? 'still' : finished ? 'late' : ''; if (message) message.seen = true; // at the end the child first sees the boxes, then the message comes
   let middle = '';
@@ -127,9 +145,9 @@ function render() {
       + `<button class="card ${message?.kind === 'wrong' ? 'bad' : ''} ${newCard ? 'new' : ''} ${teach && !newCard ? 'teach' : ''}" data-do="card" aria-label="${c.name}${c.under ? ', ' + c.under : ''}. Choose where it goes." style="left:${L.cx}px;top:${L.cy}px;width:${L.cw}px;height:${L.ch}px;--art:${L.art}px;--note:${L.note}px;--price:${L.price}px;font-size:${fs}px" ${message ? 'inert' : ''}>${icon(c.icon || 'help', L.art)}<span class="label">${c.name}</span>${c.under ? `<span class="under ${c.under[0] === '₹' ? 'price' : ''}">${c.under}</span>` : '<span></span>'}</button>`
       + (teach ? HAND.replace('class="hand"', `class="hand" style="left:${L.cx + L.cw * .62}px;top:${L.cy + L.ch * .58}px;width:${L.hand}px"`) : '');
   }
-  app.innerHTML = `${bar(at / cards.length)}${message ? `<div class="dim ${message.kind} ${pace}"></div>` : ''}<h1 tabindex="-1" class="question" style="left:${L.qx}px;top:${L.qtop}px;width:${L.qw}px;font-size:${L.ask}px;line-height:${L.lh}px">${withWords(ask)}</h1>
+  app.innerHTML = `${bar(at / cards.length)}${message ? `<div class="dim ${message.kind} ${pace}"></div>` : ''}<h1 tabindex="-1" class="question" style="left:${L.qx}px;top:${L.qtop}px;width:${L.qw}px;font-size:${L.ask}px;line-height:${L.lh}px${L.big ? `;height:${L.qh}px` : ''}"><span>${withWords(ask)}</span></h1>
     <div class="spot" style="left:${L.zx}px;top:${L.zy}px;width:${L.zw}px;height:${L.zt}px">${zavi.slot()}</div>${finished ? '' : places.map((_, i) => holder(i, L)).join('')}${middle}
-    ${message ? `<div class="message ${message.kind} ${pace}" role="status" style="left:${L.x0 - 6}px;right:${L.side - 6}px;bottom:${L.bm - 6}px;min-height:${L.bh + 16}px"><strong>${message.title}</strong><p>${message.text.replace(/\*(.+?)\*/g, '<b>$1</b>')}</p><button class="go" data-do="close">${message.button}</button></div>` : ''}`;
+    ${message ? `<div class="message ${message.kind} ${pace}" role="status" style="left:${L.x0 - (L.big ? 0 : 6)}px;right:${L.side - (L.big ? 0 : 6)}px;bottom:${L.bm - (L.big ? 12 : 6)}px;min-height:${L.bh + 16}px"><strong>${message.title}</strong><p>${message.text.replace(/\*(.+?)\*/g, '<b>$1</b>')}</p><button class="go" data-do="close">${message.button}</button></div>` : ''}`;
   if (finished) showSorted(L);
   zavi.stand(app); if (newCard) { newCard = false; if (teach) later(() => one('.card.new')?.classList.replace('new', 'teach'), 450); }
 }
